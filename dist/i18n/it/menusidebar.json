@@ -1,7 +1,8 @@
 {
   "folders": {
     "edit": "Modifica la cartella '{{- folder}}'…",
-    "delete": "Elimina la cartella '{{- folder}}'…"
+    "delete": "Elimina la cartella '{{- folder}}'…",
+    "pin": "Fissa cartella"
   },
   "tags": {
     "edit": "Modifica il tag '{{- tag}}'…",

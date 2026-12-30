@@ -698,6 +698,21 @@ aside {
 			
 			opacity: .4;
 		}
+		
+		//note: pin marker on protected folders and bookmarks (pins.min)
+		.folder-pin {
+			
+			margin-right: 4px;
+			font-size: 10px;
+			opacity: .8;
+		}
+	}
+	
+	#bookmarks .tag-pin {
+		
+		margin-right: 4px;
+		font-size: 11px;
+		opacity: .8;
 	}
 	
 	.folderlist .folder-tree {

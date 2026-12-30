@@ -1,10 +1,11 @@
 {
   "folders": {
     "edit": "Editar la carpeta '{{- folder}}'…",
-    "delete": "Eliminar la carpeta '{{- folder}}'…"
+    "delete": "Eliminar la carpeta '{{- folder}}'…",
+    "pin": "Fijar carpeta"
   },
   "tags": {
-      "edit": "Editar la etiqueta '{{- tag}}'…",
-      "delete": "Eliminar la etiqueta '{{- tag}}'…"
+    "edit": "Editar la etiqueta '{{- tag}}'…",
+    "delete": "Eliminar la etiqueta '{{- tag}}'…"
   }
 }

@@ -23,6 +23,7 @@ const $ = require( 'jquery' )
 const jqueryI18next = require( 'jquery-i18next' )
 const log = require( 'electron-log' )
 const defaultProfile = require( './ai-default-profile.min' )
+const pins = require( './pins.min' )
 const aiClient = require( './ai-client.min' )
 
 jqueryI18next.init(i18n, $)
@@ -67,7 +68,8 @@ let results = [],
 //bookmarks are selected (act on exactly those), 'folder' when the current folder is used
 //(with an optional recursive scope), 'none' when there is nothing to process.
 
-let context 			= null,		// { folderId, folderName, bookmarks: [{id,title,url,folders}] } passed by main window
+let skippedPinned 	= 0,		// bookmarks omitted this run because their tags are pinned
+	context 			= null,		// { folderId, folderName, bookmarks: [{id,title,url,folders}] } passed by main window
 	mode 				= 'none',	// 'selection' | 'folder' | 'none'
 	workingBookmarks 	= [],		// the effective bookmark set (selection, or folder direct/recursive)
 	sessionCap 			= 100		// effective AI session cap (config value, possibly overridden for this run)
@@ -308,8 +310,21 @@ function refreshCount() {
 			workingBookmarks = allBookmarks.filter( b => ( b.folders || [] ).includes( fid ) )
 		}
 		
-		$('#cfg-count').text( workingBookmarks.length )
 	}
+	
+	//note: bookmarks with pinned tags are skipped — the AI must not change their tags
+	let pinnedIds = new Set( pins.pinnedTagBookmarkIds() ),
+		beforeCount = workingBookmarks.length
+	
+	workingBookmarks = workingBookmarks.filter( b => !pinnedIds.has( Number( b.id ) ) )
+	
+	skippedPinned = beforeCount - workingBookmarks.length
+	
+	if( mode === 'folder' ) $('#cfg-count').text( workingBookmarks.length )
+	
+	$('#pinned-notice').toggle( skippedPinned > 0 ).text(
+		keptPinnedNotice( skippedPinned )
+	)
 	
 	//note(dgmid): effective session cap (config value, possibly overridden for this run)
 	let maxSession = ( store.get( 'aiConfig' ) || {} ).maxPerSession || 100
@@ -913,7 +928,14 @@ function aiPost( model, prompt ) {
 
 //note(dgmid): call the configured AI provider for a single bookmark, with automatic model fallback
 
-function tagBookmark( title, url, apiKey, primaryModel, maxTags, profile, existingVocab ) {
+function keptPinnedNotice( count ) {
+	
+	return i18n.t('autotag:label.pinnedskip', '{{count}} bookmark(s) have pinned tags and will be skipped.', { count: count })
+}
+
+
+
+function tagBookmark( title, url, apiKey, primaryModel, maxTags, profile, existingVocab, pinnedVocab ) {
 	
 	// Sanitize title for the prompt — "None" or empty titles confuse Gemini
 	let safeTitle = ( title && title !== 'None' && title !== 'none' ) ? title : '(untitled)'
@@ -945,6 +967,17 @@ function tagBookmark( title, url, apiKey, primaryModel, maxTags, profile, existi
 		let lines = existingVocab.slice( 0, 30 ).map( t => `- ${t.tag}` ).join( '\n' )
 		
 		existingBlock = `\nThe user already uses these tags (reuse them when they fit, keep the same style):\n${lines}\n`
+	}
+	
+	//note: tags pinned by the user on other bookmarks — always preferred, even when
+	//"consider existing tags" is off
+	let pinnedBlock = ''
+	
+	if( pinnedVocab && pinnedVocab.length > 0 ) {
+		
+		let lines = pinnedVocab.slice( 0, 30 ).map( t => `- ${t.tag}` ).join( '\n' )
+		
+		pinnedBlock = `\nThe user pinned these tags on other bookmarks (they are fixed and will not be changed). Reuse one of them for this bookmark when it fits its content:\n${lines}\n`
 	}
 	
 	// Build a list of models to try: primary first, then fallbacks not matching primary
@@ -991,7 +1024,7 @@ STRICT RULES:
 - Match the language of the bookmark: Spanish titles get Spanish tags (unless the vocabulary below suggests otherwise)
 - Maximum ${maxTags} tags
 - If unsure about relevance, include fewer tags rather than poor ones
-${vocabBlock}${existingBlock}
+${vocabBlock}${existingBlock}${pinnedBlock}
 Bookmark title: ${safeTitle}
 Bookmark URL: ${safeUrl}`
 
@@ -1201,7 +1234,8 @@ function processBookmarks() {
 		profile 	= ( store.get( 'aiProfiles' ) || [] ).find( p => String( p.id ) === String( profileId ) ) || null,
 		shouldClear 	= $( '#chk-clear-tags' ).is( ':checked' ),
 		considerExisting = $( '#chk-consider-existing' ).is( ':checked' ),
-		existingVocab 	= considerExisting ? ( store.get( '_autoTagVocabulary' ) || [] ) : []
+		existingVocab 	= considerExisting ? ( store.get( '_autoTagVocabulary' ) || [] ) : [],
+		pinnedVocab 	= store.get( '_autoTagPinnedVocabulary' ) || []
 	
 	// Show progress step
 	$('#step-start').hide()
@@ -1260,7 +1294,7 @@ function processBookmarks() {
 		if( shouldClear ) {
 			promise = clearAllTags( id )
 		}			promise
-			.then( () => tagBookmark( title, url, apiKey, primaryModel, maxTags, profile, existingVocab ) )
+			.then( () => tagBookmark( title, url, apiKey, primaryModel, maxTags, profile, existingVocab, pinnedVocab ) )
 			.then( tags => {
 				
 				results.push({

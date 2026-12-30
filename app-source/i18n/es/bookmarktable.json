@@ -15,5 +15,8 @@
     "info": "Mostrando <b>_TOTAL_</b><span class=\"text\"> marcadores</span>",
     "empty": "<span class=\"text\">Mostrando </span><b>0</b><span class=\"text\"> a 0 de 0 marcadores</span>",
     "filtered": "<span class=\"filtered\">(filtrado de _MAX_ marcadores)</span>"
+  },
+  "tooltip": {
+    "pintags": "Etiquetas fijadas: Auto-Tag no las cambiará"
   }
 }

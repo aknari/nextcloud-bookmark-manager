@@ -28,7 +28,8 @@
     "includesub": "Includi i segnalibri delle sottocartelle",
     "capnotice": "Questa esecuzione elaborerà solo <strong>{{cap}}</strong> di <strong>{{total}}</strong> segnalibri (limite sessione IA).",
     "overridecap": "Elabora tutti per questa esecuzione (temporaneo)",
-    "nofolder": "Nessun segnalibro trovato in questa cartella — seleziona prima i segnalibri o una cartella"
+    "nofolder": "Nessun segnalibro trovato in questa cartella — seleziona prima i segnalibri o una cartella",
+    "pinnedskip": "{{count}} segnalibro/i hanno tag fissati e verranno saltati."
   },
   "hint": {
     "profile": "Opzionale: preferisci le etichette del vocabolario di un profilo appreso",

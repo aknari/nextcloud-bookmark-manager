@@ -1,4 +1,5 @@
 {
+  "selection": "{{accepted}} di {{total}} spostamenti selezionati per l'applicazione.",
   "header": "Auto-Organizza Segnalibri",
   "label": {
     "folder": "Cartella da organizzare",
@@ -35,8 +36,10 @@
   "button": {
     "start": "Avvia",
     "cleanempty": "Elimina cartelle vuote…",
-    "acceptall": "Accetta tutto",
+    "acceptall": "Seleziona tutte",
+    "rejectall": "Deseleziona tutte",
     "apply": "Applica al server",
+    "apply_n": "Applica al server ({{n}})",
     "applying": "Applicazione…",
     "close": "Chiudi",
     "cancel": "Annulla"
@@ -94,7 +97,7 @@
   },
   "dialog": {
     "emptyfolders": {
-      "message": "La riorganizzazione ha lasciato {{count}} cartelle vuote. Eliminarle?",
+      "message": "Le modifiche sono già state applicate al server. Restano {{count}} cartella/e vuota/e. Eliminarle?",
       "message_standalone": "Trovate {{count}} cartelle vuote. Eliminarle?",
       "note": "Nota: verranno rimosse anche eventuali sottocartelle vuote annidate al loro interno.",
       "confirm": "Elimina cartelle vuote",
@@ -104,6 +107,10 @@
   "status": {
     "scanned": "Elaborazione completata — rivedi gli spostamenti proposti qui sotto.",
     "applied": "Spostamenti applicati al server ({{count}} segnalibri).",
+    "cleaning": "Modifiche applicate. Ricerca di cartelle vuote…",
+    "finished": "Finito — puoi chiudere la finestra.",
+    "emptied": "{{deleted}} cartella/e vuota/e rimossa/e.",
+    "noempty": "Nessuna cartella vuota è stata rimossa.",
     "withdrawn": "Pulizia della cartella di origine applicata ({{count}} segnalibri).",
     "cancelled": "Operazione annullata — nessuna modifica applicata."
   }

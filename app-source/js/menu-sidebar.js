@@ -9,6 +9,7 @@ const {
 } = require( 'electron' )
 
 const entities = require( './entities.min' )
+const pins 		= require( './pins.min' )
 
 
 
@@ -18,9 +19,19 @@ module.exports.menuFolders = function ( winId ) {
 	
 	ipcMain.on('show-folders-menu', ( event, message ) => {
 		
-		let folder = entities.decode( message[1] )
+		let folder = entities.decode( message[1] ),
+			folderId = Number( message[0] )
 		
 		const foldersMenuTemplate = [
+			{
+				label: i18n.t('menusidebar:folders.pin', 'Pin Folder'),
+				type: 'checkbox',
+				checked: pins.isPinnedFolder( folderId ),
+				click (item, focusedWindow) { if(focusedWindow) focusedWindow.webContents.send('pin-folder', folderId) }
+			},
+			{
+				type: 'separator'
+			},
 			{
 				label: i18n.t('menusidebar:folders.edit', 'Edit {{- folder}} Folder…', { folder: unescape(folder) }),
 				click (item, focusedWindow) { if(focusedWindow) focusedWindow.webContents.send('edit-folder', message) }

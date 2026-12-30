@@ -1,4 +1,5 @@
 {
+  "selection": "{{accepted}} of {{total}} moves marked to apply.",
   "header": "Auto-Organize Bookmarks",
   "label": {
     "folder": "Folder to Organize",
@@ -35,8 +36,10 @@
   "button": {
     "start": "Start",
     "cleanempty": "Delete Empty Folders…",
-    "acceptall": "Accept All",
+    "acceptall": "Mark All",
+    "rejectall": "Unmark All",
     "apply": "Apply to Server",
+    "apply_n": "Apply to Server ({{n}})",
     "applying": "Applying…",
     "close": "Close",
     "cancel": "Cancel"
@@ -94,7 +97,7 @@
   },
   "dialog": {
     "emptyfolders": {
-      "message": "The reorganization left {{count}} empty folder(s). Delete them?",
+      "message": "The changes are already applied to the server. {{count}} empty folder(s) remain. Delete them?",
       "message_standalone": "Found {{count}} empty folder(s). Delete them?",
       "note": "Note: any empty subfolders nested inside these will also be removed.",
       "confirm": "Delete Empty Folders",
@@ -104,6 +107,10 @@
   "status": {
     "scanned": "Run complete — review the proposed moves below.",
     "applied": "Moves applied to the server ({{count}} bookmarks).",
+    "cleaning": "Changes applied. Checking for empty folders…",
+    "finished": "Finished — you can close this window.",
+    "emptied": "{{deleted}} empty folder(s) removed.",
+    "noempty": "No empty folders were removed.",
     "withdrawn": "Source folder cleanup applied ({{count}} bookmarks).",
     "cancelled": "Operation cancelled — no changes were applied."
   }

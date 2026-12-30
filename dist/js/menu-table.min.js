@@ -15,6 +15,7 @@ const store 			= new Store()
 const detectBrowsers 	= require('detect-browsers')
 
 const entities 			= require( './entities.min' )
+const pins 				= require( './pins.min' )
 const log 				= require( 'electron-log' )
 
 
@@ -63,9 +64,17 @@ module.exports.menuBookmarks = function ( winId ) {
 				label: i18n.t('menutable:bookmarks.deleteselected', 'Delete {{count}} Selected Bookmarks…', { count: selectedCount }),
 				click (item, focusedWindow) { if(focusedWindow) focusedWindow.webContents.send('delete-selected-bookmarks', '') }
 			}] : [] ),
-			{
-				type: 'separator'
-			},
+			...( selectedCount === 1 ? [
+				{
+					label: i18n.t('menutable:bookmarks.pintags', 'Pin Tags'),
+					type: 'checkbox',
+					checked: pins.isPinnedTagBookmark( id ),
+					click (item, focusedWindow) { if(focusedWindow) focusedWindow.webContents.send('pin-tag-bookmark', id) }
+				},
+				{
+					type: 'separator'
+				}
+			] : [] ),
 			{
 				label: i18n.t('menutable:bookmarks.addtofolder', 'Add to Folder…'),
 				submenu: addFolderSubmenu  // use direct reference

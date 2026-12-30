@@ -28,7 +28,8 @@
     "includesub": "Incluir marcadores de las subcarpetas",
     "capnotice": "Esta ejecución procesará solo <strong>{{cap}}</strong> de <strong>{{total}}</strong> marcadores (límite de sesión IA).",
     "overridecap": "Procesar todos para esta ejecución (temporal)",
-    "nofolder": "No se encontraron marcadores en esta carpeta — selecciona marcadores o una carpeta primero"
+    "nofolder": "No se encontraron marcadores en esta carpeta — selecciona marcadores o una carpeta primero",
+    "pinnedskip": "{{count}} marcador(es) tienen etiquetas fijadas y se omitirán."
   },
   "hint": {
     "profile": "Opcional: preferir las etiquetas del vocabulario de un perfil aprendido",

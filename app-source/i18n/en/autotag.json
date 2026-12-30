@@ -28,7 +28,8 @@
     "includesub": "Include bookmarks in subfolders",
     "capnotice": "This run will process only <strong>{{cap}}</strong> of <strong>{{total}}</strong> bookmarks (AI session cap).",
     "overridecap": "Process all for this run (temporary)",
-    "nofolder": "No bookmarks found in this folder — select bookmarks or a folder first"
+    "nofolder": "No bookmarks found in this folder — select bookmarks or a folder first",
+    "pinnedskip": "{{count}} bookmark(s) have pinned tags and will be skipped."
   },
   "hint": {
     "profile": "Optional: prefer tags from a learned profile's vocabulary",

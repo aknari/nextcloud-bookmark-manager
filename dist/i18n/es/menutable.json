@@ -9,7 +9,8 @@
     "addtofolder": "Añadir a la carpeta…",
     "removefromfolder": "Quitar de la carpeta…",
     "home": "Inicio",
-    "info": "Mostrar / Ocultar información…"
+    "info": "Mostrar / Ocultar información…",
+    "pintags": "Fijar etiquetas"
   },
   "columns": {
     "description": "Descripción",

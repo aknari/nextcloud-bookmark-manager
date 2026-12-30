@@ -24,7 +24,7 @@ Prebuilt macOS binaries (Apple Silicon `arm64`) are available on the [Releases](
 ## What's changed in this fork (vs upstream)
 
 - **v3.0.x**: upgraded to **Electron 34**, added **AI-assisted bookmark management** (Auto-Tag, Auto-Organize with destination folders and learned-structure profiles, Repair Titles — bring your own Gemini/OpenRouter/local API key), favicons on demand and a smarter Check Broken Links
-- **Auto-Organize move semantics**: bookmarks already organized in the destination are withdrawn from the source folder on Apply; empty source/destination folders can be cleaned up afterwards
+- **Pinned folders and pinned tags**: right-click a folder to pin its name and location (Auto-Organize can still add bookmarks and subfolders inside it, but never renames, moves or deletes it); right-click a bookmark to pin its tags (Auto-Tag skips it and reuses its tags as preferred vocabulary for other bookmarks)
 - Settings such as "Max items per folder" are remembered across sessions
 - Fixed a renderer crash in packaged builds and a full-refresh timeout on large accounts
 - Packaging works on modern Node (`@electron/packager` 20)

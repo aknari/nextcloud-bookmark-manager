@@ -52,16 +52,17 @@
       "created": "Creato",
       "modified": "Modificato",
       "folders": "Cartelle",
-      "tags": "Tag"
+      "tags": "Tag",
+      "pinned": "Cartella fissata: nome e posizione sono protetti"
     },
     "title": {
       "folders": "Cartelle",
       "tags": "Tag",
       "columns": "Colonne"
     },
-  "search": "Cerca",
-  "searchfolders": "Cerca cartella"
-},
+    "search": "Cerca",
+    "searchfolders": "Cerca cartella"
+  },
   "tagtoolbar": {
     "and": "AND",
     "or": "OR",

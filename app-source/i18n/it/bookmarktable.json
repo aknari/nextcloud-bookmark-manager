@@ -15,5 +15,8 @@
     "info": "Mostrando <b>_TOTAL_</b><span class=\"text\"> segnalibri</span>",
     "empty": "<span class=\"text\">Mostrando </span><b>0</b><span class=\"text\"> a 0 di 0 Segnalibri</span>",
     "filtered": "<span class=\"filtered\">(filtrato da _MAX_ segnalibri)</span>"
+  },
+  "tooltip": {
+    "pintags": "Tag fissati: Auto-Tag non li cambierà"
   }
 }

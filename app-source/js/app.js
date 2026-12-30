@@ -38,6 +38,7 @@ const folderList	= require( './folder-list.min' )
 const folderFilter	= require( './folder-filter.min' )
 const serialize		= require( './serialize.min' )
 const previews		= require( './previews.min' )
+const pins			= require( './pins.min' )
 const jqueryI18next = require( 'jquery-i18next' )
 jqueryI18next.init(i18n, $)
 
@@ -937,6 +938,22 @@ ipcRenderer.on('sort-alpha-toggle', (event, checked) => {
 
 
 
+//note: user pins — toggle from the context menus (main process) and refresh the UI
+
+ipcRenderer.on('pin-folder', (event, id) => {
+	
+	pins.togglePinnedFolder( id )
+	buildFolderList( store.get( 'folders' ) || [] )
+})
+
+ipcRenderer.on('pin-tag-bookmark', (event, id) => {
+	
+	pins.togglePinnedTagBookmark( id )
+	maintable.bookmarkTable.rows().invalidate().draw( false )
+})
+
+
+
 //note(dgmid): populate folder menu — render as collapsible tree view
 
 function buildFolderList( folders ) {
@@ -998,7 +1015,11 @@ function buildFolderList( folders ) {
 				html += `<span class="folder-toggle" style="left:${6 + depth * 18}px;"></span>`
 			}
 			
-			html += `<a href="#" class="filter folder" data-id="${node.id}" data-filter="${node.id}" data-name="${escape(node.text)}" draggable="true" style="padding-left:${30 + depth * 18}px;background-position:left ${16 + depth * 18}px top 5px;">${node.text}</a>`
+			let lock = pins.isPinnedFolder( node.id )
+				? `<span class="folder-pin" title="${escape(i18n.t('app:sidebar.filter.pinned', 'Pinned folder — its name and location are protected'))}">&#128274;</span>`
+				: ''
+			
+			html += `<a href="#" class="filter folder${lock ? ' pinned' : ''}" data-id="${node.id}" data-filter="${node.id}" data-name="${escape(node.text)}" draggable="true" style="padding-left:${30 + depth * 18}px;background-position:left ${16 + depth * 18}px top 5px;">${lock}${node.text}</a>`
 			
 			if( hasChildren ) {
 				html += renderTree( node.children, depth + 1 )
@@ -2461,10 +2482,38 @@ ipcRenderer.on('auto-tag-bookmarks', (event, message) => {
 		
 		store.set( '_autoTagVocabulary', vocab )
 		
+		//note: tags of bookmarks whose tags are pinned — always offered to the AI as
+		//preferred vocabulary, even when "consider existing tags" is off. Their own
+		//tags are never changed by Auto-Tag.
+		let pinnedIds = new Set( pins.pinnedTagBookmarkIds() ),
+			pinnedTagMap = new Map()
+		
+		for( let bm of _rawBookmarks ) {
+			
+			if( !pinnedIds.has( Number( bm.id ) ) ) continue
+			
+			let tags = Array.isArray( bm.tags ) ? bm.tags : []
+			
+			for( let t of tags ) {
+				
+				let tag = String( t ).trim().toLowerCase()
+				if( !tag ) continue
+				
+				if( !pinnedTagMap.has( tag ) ) pinnedTagMap.set( tag, { tag: tag, count: 0, examples: [] } )
+				
+				let entry = pinnedTagMap.get( tag )
+				entry.count++
+				if( entry.examples.length < 3 && bm.title ) entry.examples.push( String( bm.title ).substring( 0, 80 ) )
+			}
+		}
+		
+		store.set( '_autoTagPinnedVocabulary', [ ...pinnedTagMap.values() ].sort( (a, b) => b.count - a.count ).slice( 0, 60 ) )
+		
 	} catch( e ) {
 		
 		log.error( 'auto-tag: failed to collect vocabulary: ' + e.message )
 		store.set( '_autoTagVocabulary', [] )
+		store.set( '_autoTagPinnedVocabulary', [] )
 	}
 	
 	modalWindow.openModal( 'file://' + __dirname + '/../html/auto-tag.html', 480, 560, false )

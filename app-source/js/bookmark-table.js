@@ -1,6 +1,7 @@
 'use strict'
 
 const i18n		= require( './i18n.min' )
+const pins		= require( './pins.min' )
 
 const fs 		= require( 'fs-extra' )
 const path 		= require('path')
@@ -143,7 +144,17 @@ module.exports.bookmarkTable = $('#bookmarks').DataTable({
 			},
 			{
 				title: i18n.t('bookmarktable:header.title', 'Title'),
-				render: $.fn.dataTable.render.ellipsis( 45, true, true ),
+				render: function( data, type, row ) {
+					
+					let html = $.fn.dataTable.render.ellipsis( 45, true, true )( data, type, row )
+					
+					if( type === 'display' && row && pins.isPinnedTagBookmark( row[0] ) ) {
+						let tip = i18n.t('bookmarktable:tooltip.pintags', 'Pinned tags — Auto-Tag will not change them')
+						html = `<span class="tag-pin" title="${tip}">&#128274;</span> ` + html
+					}
+					
+					return html
+				},
 				responsivePriority: 1,
 				targets: [ 2 ],
 				type: 'locale',

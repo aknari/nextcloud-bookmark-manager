@@ -69,7 +69,7 @@
 				border-bottom: 1px solid var(--tab-dividers);
 			}
 			.move-item:last-child { border-bottom: none; }
-			.move-item .move-check { font-size: 13px; flex: none; }
+			.move-item .move-check { font-size: 19px; line-height: 1; width: 20px; text-align: center; flex: none; }
 			.move-item .move-title {
 				flex: 1 1 auto; color: var(--text);
 				white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
@@ -89,6 +89,21 @@
 				text-align: center; padding: 30px 20px; font-size: 13px;
 				color: var(--text); opacity: .5;
 			}
+
+			.selection-count { font-size: 11px; color: var(--text); opacity: .7; margin: 2px 0 4px; }
+
+			.applied-banner {
+				margin: 8px 0 10px; padding: 10px 12px; border-radius: 6px;
+				background: #d4edda; border: 1px solid #b8dfc4; color: #1e5631;
+				font-size: 12px; line-height: 1.5;
+			}
+			.applied-banner.cancelled { background: #f8d7da; border-color: #f1b0b7; color: #721c24; }
+			.applied-banner .applied-title { font-weight: 700; margin-bottom: 2px; }
+			.applied-banner .applied-cleanup { margin-top: 4px; font-weight: 600; }
+
+			#results-list.readonly .move-item { cursor: default; }
+			#results-list.readonly .move-item:hover { background: none; }
+			#results-list.readonly .move-item:hover .move-title { color: var(--text); }
 			
 			.quota-notice {
 				margin: 10px 0;
@@ -230,7 +245,9 @@
 				
 				<!-- Step 3: Results Review -->
 				<div id="step-results" class="section" style="display:none;">
+					<div class="applied-banner" id="applied-banner" style="display:none;"></div>
 					<div class="summary-stats" id="summary-stats"></div>
+					<div class="selection-count" id="selection-count"></div>
 					<div id="results-list"></div>
 				</div>
 				
@@ -249,7 +266,7 @@
 				</span>
 				<span id="action-status" class="action-status"></span>
 				<span class="right">
-					<button id="btn-accept-all" class="ui-button" type="button" data-i18n="autoorg:button.acceptall" style="display:none;">Accept All</button>
+					<button id="btn-accept-all" class="ui-button" type="button" data-i18n="autoorg:button.acceptall" style="display:none;">Mark All</button>
 					<button id="btn-apply" class="ui-button" type="button" data-i18n="autoorg:button.apply" style="display:none;">Apply to Server</button>
 					<button id="btn-close" class="ui-button" type="button" data-i18n="autoorg:button.close">Close</button>
 				</span>

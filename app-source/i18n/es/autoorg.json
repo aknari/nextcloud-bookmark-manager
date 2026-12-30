@@ -1,4 +1,5 @@
 {
+  "selection": "Marcados {{accepted}} de {{total}} movimientos para mover.",
   "header": "Auto-Organizar Marcadores",
   "label": {
     "folder": "Carpeta a organizar",
@@ -35,8 +36,10 @@
   "button": {
     "start": "Iniciar",
     "cleanempty": "Borrar carpetas vacías…",
-    "acceptall": "Aceptar todo",
+    "acceptall": "Marcar todas",
+    "rejectall": "Desmarcar todas",
     "apply": "Aplicar al servidor",
+    "apply_n": "Aplicar al servidor ({{n}})",
     "applying": "Aplicando…",
     "close": "Cerrar",
     "cancel": "Cancelar"
@@ -94,7 +97,7 @@
   },
   "dialog": {
     "emptyfolders": {
-      "message": "La reorganización dejó {{count}} carpetas vacías. ¿Eliminarlas?",
+      "message": "Los cambios ya se aplicaron al servidor. Quedan {{count}} carpeta(s) vacía(s). ¿Eliminarlas?",
       "message_standalone": "Se encontraron {{count}} carpetas vacías. ¿Eliminarlas?",
       "note": "Nota: también se eliminarán las subcarpetas vacías anidadas dentro de estas.",
       "confirm": "Eliminar carpetas vacías",
@@ -104,6 +107,10 @@
   "status": {
     "scanned": "Proceso completado — revisa los movimientos propuestos a continuación.",
     "applied": "Movimientos aplicados al servidor ({{count}} marcadores).",
+    "cleaning": "Cambios aplicados. Buscando carpetas vacías…",
+    "finished": "Terminado — puedes cerrar la ventana.",
+    "emptied": "{{deleted}} carpeta(s) vacía(s) eliminada(s).",
+    "noempty": "No se eliminó ninguna carpeta vacía.",
     "withdrawn": "Limpieza de la carpeta de origen aplicada ({{count}} marcadores).",
     "cancelled": "Operación cancelada — no se aplicaron cambios."
   }

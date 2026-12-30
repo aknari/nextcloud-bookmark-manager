@@ -52,16 +52,17 @@
       "created": "Creado",
       "modified": "Modificado",
       "folders": "Carpetas",
-      "tags": "Etiquetas"
+      "tags": "Etiquetas",
+      "pinned": "Carpeta fijada: su nombre y ubicación están protegidos"
     },
     "title": {
       "folders": "Carpetas",
       "tags": "Etiquetas",
       "columns": "Columnas"
     },
-  "search": "Buscar",
-  "searchfolders": "Buscar carpeta"
-},
+    "search": "Buscar",
+    "searchfolders": "Buscar carpeta"
+  },
   "tagtoolbar": {
     "and": "Y",
     "or": "O",

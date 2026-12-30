@@ -23,6 +23,7 @@ const $ = require( 'jquery' )
 const jqueryI18next = require( 'jquery-i18next' )
 const log = require( 'electron-log' )
 const fetchApi = require( './fetch.min' )
+const pins = require( './pins.min' )
 
 //note(dgmid): the dedicated "Clean Up Empty Folders" module (menu Marcadores) knows
 //how to scan the whole tree from /folder only (no full bookmark download), confirm
@@ -71,6 +72,7 @@ let context 			= null,		// { folderId, folderName, bookmarks: [{id,title,url,fol
 	moves 				= [],		// { id, title, url, folderName, folderPath, folderId, isNew, accepted }
 	processing 			= false,
 	applying 			= false,
+	applied 				= false,	// true once Apply finished — the results view becomes read-only
 	cancelled 			= false,
 	quotaBlocked 		= false,	// true once the API quota stops the run (daily limit or retries exhausted)
 	quotaTimer 			= null,		// live countdown timer for the per-minute quota banner
@@ -448,6 +450,53 @@ function getDestId() {
 	return parseInt( v, 10 )
 }
 
+
+
+//note: user pins — folders whose name and location Auto-Organize must not change.
+//Cached per run (refreshed at the start of a run and when the destination changes).
+
+let _pinnedRelPaths = null
+
+function refreshPinnedPaths() {
+	
+	_pinnedRelPaths = pins.pinnedPathsUnder( store.get( 'folders' ) || [], getDestId() )
+	return _pinnedRelPaths
+}
+
+function pinnedRelativePaths() {
+	
+	if( _pinnedRelPaths === null ) refreshPinnedPaths()
+	return _pinnedRelPaths
+}
+
+//note: if a proposed path places a pinned folder's name under another parent (a
+//rename or a move), snap it back to the pinned folder's real path — the bookmark then
+//goes into the pinned folder (or a new subfolder inside it), never into a duplicate.
+function snapToPinned( segments ) {
+	
+	for( let p of pinnedRelativePaths() ) {
+		
+		if( !p.path.length ) continue
+		
+		let leafLower = String( p.path[ p.path.length - 1 ] ).toLowerCase(),
+			segsLower = segments.map( s => String( s ).toLowerCase() ),
+			realLower = p.path.map( s => String( s ).toLowerCase() )
+		
+		for( let i = 1; i <= segments.length; i++ ) {
+			
+			if( segsLower[ i - 1 ] !== leafLower ) continue
+			
+			let prefixLower = segsLower.slice( 0, i )
+			
+			if( prefixLower.join( '/' ) === realLower.join( '/' ) ) continue
+			
+			return p.path.concat( segments.slice( i ) )
+		}
+	}
+	
+	return segments
+}
+
 //note(dgmid): is `ancestorId` an ancestor of `nodeId` in the folder tree?
 //Home (-1) is the root and counts as an ancestor of everything.
 
@@ -552,6 +601,7 @@ $('#chk-delete-source').on( 'change', function() {
 
 $('#dest-folder').on( 'change', function() {
 	
+	_pinnedRelPaths = null
 	refreshCount()
 })
 
@@ -942,6 +992,16 @@ function buildPrompt( batch, existingNames, maxPerFolder, profile, proposedNames
 		excludedNote = `\n- Some existing folders were excluded from the list above (non-descriptive names or far over the size limit). Their bookmarks are in the list below — assign them to proper folders; never use a folder named like the excluded ones.`
 	}
 	
+	//note: folded-in pinned folders — their name and location must not change
+	let pinnedNote = ''
+	
+	if( pinnedRelativePaths().length > 0 ) {
+		
+		let names = pinnedRelativePaths().map( p => '"' + p.path.join( '/' ) + '"' ).join( ', ' )
+		
+		pinnedNote = `\n- PINNED folders (protected by the user): ${names}. Keep each one at EXACTLY that path. Never rename, move or duplicate them under another parent. You MAY assign bookmarks to them and create new subfolders inside them; use their exact path when you do.`
+	}
+	
 	let bookmarksTxt = batch.map( b => {
 		return `- id: ${b.id} | title: "${String(b.title || '(untitled)').substring(0, 120)}" | url: ${cleanUrl( b.url || '' )}`
 	}).join('\n')
@@ -952,7 +1012,7 @@ Existing folders in the target location (reuse one of these when a bookmark fits
 ${folderList}
 
 Rules:
-- Assign each bookmark to the most fitting existing folder. If none fits well, propose a NEW concise folder name (2 to 4 words, descriptive, in the app's language — this app runs in "${i18n.language}"). Prefer short names and avoid connector words like "de", "y", "el", "la" (use "Aprendizaje Idiomas", not "Aprendizaje de Idiomas"). Keep bookmarks of the same subject together in ONE folder even when their titles are in different languages; never split a subject by language.${formatNote}${proposedNote}${excludedNote}
+- Assign each bookmark to the most fitting existing folder. If none fits well, propose a NEW concise folder name (2 to 4 words, descriptive, in the app's language — this app runs in "${i18n.language}"). Prefer short names and avoid connector words like "de", "y", "el", "la" (use "Aprendizaje Idiomas", not "Aprendizaje de Idiomas"). Keep bookmarks of the same subject together in ONE folder even when their titles are in different languages; never split a subject by language.${formatNote}${proposedNote}${excludedNote}${pinnedNote}
 - ${maxRule || 'Keep folder names short and clear.'}
 ${profileRule ? profileRule + '\n' : ''}- Respond ONLY with a JSON array, no other text, no markdown: [{"id": <id>, "folder": "Folder Name"}, ...]
 - Include EVERY bookmark exactly once.
@@ -1418,6 +1478,8 @@ function resolveProposedPath( path ) {
 	let segments = String( path ).split( '/' ).map( s => s.trim() ).filter( Boolean ).slice( 0, MAX_NESTING_DEPTH )
 	
 	if( segments.length === 0 ) return null
+	
+	segments = snapToPinned( segments )
 	
 	let currentId 	= getDestId(),
 		foundId 	= null
@@ -2792,9 +2854,13 @@ function processBookmarks() {
 	
 	processing = true
 	cancelled = false
+	_pinnedRelPaths = null
 	
 	//note(dgmid): a new run invalidates the previous run/apply status markers
+	applied = false
 	$('#btn-apply').removeClass( 'done' )
+	$('#results-list').removeClass( 'readonly' )
+	$('#applied-banner').hide().removeClass( 'cancelled' ).empty()
 	setActionStatus( '' )
 	quotaBlocked = false
 	quotaDeadModels = {}
@@ -2867,8 +2933,31 @@ function processBookmarks() {
 		})
 	}
 	
-	let existingNames = guide.slice( 0, 60 )
+		//note: pinned folders always appear in the guide (even if they would be excluded
+	//for size or a junk-looking name) so the AI reuses them instead of duplicating them
+	let pinnedRel = pinnedRelativePaths()
 	
+	if( pinnedRel.length > 0 ) {
+		
+		let haveKeys = new Set( guide.map( g => String( g.path ).toLowerCase() ) )
+		
+		for( let p of pinnedRel ) {
+			
+			let key = p.path.join( '/' ).toLowerCase()
+			if( haveKeys.has( key ) ) continue
+			
+			let items = ( context.bookmarks || [] ).filter( b => ( b.folders || [] ).includes( p.id ) )
+			
+			guide.unshift( {
+				path: p.path.join( '/' ),
+				count: items.length,
+				samples: items.slice( 0, 3 ).map( b => String( b.title || '' ).substring( 0, 40 ) ).filter( Boolean )
+			} )
+		}
+	}
+	
+	let existingNames = guide.slice( 0, 60 )
+
 	//note(dgmid): respect the effective session cap (config value or temporary override)
 	let maxSession = sessionCap
 	let toProcess = bookmarks.slice( 0, maxSession )
@@ -3190,6 +3279,48 @@ function setActionStatus( text ) {
 
 
 
+//note(dgmid): moves that will really be applied — accepted and with a destination folder
+
+function assignedMoves() {
+	
+	return moves.filter( m => m.folderName )
+}
+
+function acceptedMoves() {
+	
+	return moves.filter( m => m.accepted && m.folderName )
+}
+
+
+
+//note(dgmid): keep the selection counter and the two buttons in sync with the rows
+
+function updateSelectionUI() {
+	
+	if( applied ) return
+	
+	let assigned = assignedMoves(),
+		accepted = assigned.filter( m => m.accepted ),
+		allMarked = assigned.length > 0 && accepted.length === assigned.length
+	
+	$('#selection-count').toggle( assigned.length > 0 ).text(
+		i18n.t( 'autoorg:selection', '{{accepted}} of {{total}} moves marked to apply.', {
+			accepted: accepted.length,
+			total: assigned.length
+		})
+	)
+	
+	$('#btn-accept-all').text( allMarked
+		? i18n.t( 'autoorg:button.rejectall', 'Unmark All' )
+		: i18n.t( 'autoorg:button.acceptall', 'Mark All' ) )
+	
+	$('#btn-apply').text( accepted.length > 0
+		? i18n.t( 'autoorg:button.apply_n', 'Apply to Server ({{n}})', { n: accepted.length } )
+		: i18n.t( 'autoorg:button.apply', 'Apply to Server' ) )
+}
+
+
+
 //note(dgmid): show review — grouped by destination folder
 
 function showResults() {
@@ -3206,6 +3337,7 @@ function showResults() {
 	//usable — the user can still review and Apply instead of a half-dead modal.
 	$('#btn-accept-all').show()
 	$('#btn-apply').show()
+	$('#selection-count').show()
 	$('#btn-close').text( i18n.t('autoorg:button.close', 'Close') )
 	
 	//note(dgmid): the run just finished — reflect it under the footer buttons
@@ -3395,6 +3527,7 @@ function showResults() {
 		}
 	})
 	
+	updateSelectionUI()
 }
 
 
@@ -3403,39 +3536,43 @@ function showResults() {
 
 $('#results-list').on('click', '.move-item', function() {
 	
+	if( applied ) return
+	
 	let move = $(this).data( 'move' )
 	
-	if( !move ) return
+	if( !move || !move.folderName ) return
 	
 	move.accepted = !move.accepted
 	
 	$(this).toggleClass( 'rejected' )
 	$(this).find('.move-check').text( move.accepted ? '☑' : '☐' )
+	
+	updateSelectionUI()
 })
 
 
 
 //note(dgmid): accept all
 
+//note(dgmid): one button toggles every row: mark all when something is unmarked, unmark all otherwise
+
 $('#btn-accept-all').click( function() {
 	
-	moves.forEach( m => {
-		if( m.folderName ) m.accepted = true
-	})
+	if( applied ) return
+	
+	let assigned = assignedMoves(),
+		allMarked = assigned.length > 0 && assigned.every( m => m.accepted )
+	
+	assigned.forEach( m => { m.accepted = !allMarked } )
 	
 	$('#results-list .move-item').each( function() {
-		if( $(this).data( 'move' ) && $(this).data( 'move' ).folderName ) {
-			$(this).removeClass( 'rejected' )
-			$(this).find('.move-check').text( '☑' )
-		}
+		let move = $(this).data( 'move' )
+		if( !move || !move.folderName ) return
+		$(this).toggleClass( 'rejected', !move.accepted )
+		$(this).find('.move-check').text( move.accepted ? '☑' : '☐' )
 	})
 	
-	let $btn = $(this)
-	let origText = $btn.text()
-	$btn.text( '✓ ' + origText ).css('background', 'var(--accent)').prop('disabled', true)
-	setTimeout( () => {
-		$btn.text( origText ).css('background', '').prop('disabled', false)
-	}, 800 )
+	updateSelectionUI()
 })
 
 
@@ -3462,6 +3599,10 @@ $('#btn-accept-all').click( function() {
 		if( destId !== -1 ) ids.push( destId )
 		
 		if( sourceId !== -1 && sourceId !== destId && !$( '#chk-delete-source' ).is( ':checked' ) ) ids.push( sourceId )
+		
+		//note: pinned folders are never deleted (nor are their ancestors — the callers
+		//protect ancestors of every keep id)
+		ids.push( ...pins.pinnedFolderIds() )
 		
 		return ids
 	}
@@ -4088,28 +4229,7 @@ $('#btn-apply').click( function() {
 	function finishApply( success ) {
 		
 		applying = false
-		
-		$('#btn-apply').prop('disabled', false).text( i18n.t('autoorg:button.apply', 'Apply to Server') )
-		
-		//note(dgmid): mark the apply step as done only when it really applied
-		if( success ) {
-			
-			$('#btn-apply').addClass( 'done' )
-			
-			if( movedCount > 0 || withdrawnCount === 0 ) {
-				
-				setActionStatus( i18n.t( 'autoorg:status.applied', 'Moves applied to the server ({{count}} bookmarks).', { count: movedCount } ) )
-				
-			} else {
-				
-				setActionStatus( i18n.t( 'autoorg:status.withdrawn', 'Source folder cleanup applied ({{count}} bookmarks).', { count: withdrawnCount } ) )
-			}
-			
-		} else {
-			
-			$('#btn-apply').removeClass( 'done' )
-			setActionStatus( i18n.t( 'autoorg:status.cancelled', 'Operation cancelled — no changes were applied.' ) )
-		}
+		applied = true
 		
 		let msg = success
 			? ( movedCount > 0
@@ -4127,21 +4247,30 @@ $('#btn-apply').click( function() {
 			msg += ' ' + i18n.t('autoorg:done.withdrawn', '{{count}} already organized and removed from the source folder.', { count: withdrawnCount })
 		}
 		
-		//note(dgmid): summary + main-window refresh FIRST — the cleanup sweep below
-		//downloads the whole bookmark catalogue (tens of seconds on large accounts)
-		//and used to delay both the completion dialog and the refresh until it was
-		//done. Closing the modal during the sweep killed the refresh entirely.
-		ipcRenderer.send('show-error-box', {
-			title: success ? i18n.t('autoorg:done.title', 'Auto-Organize Complete') : i18n.t('autoorg:done.title_cancel', 'Auto-Organize Cancelled'),
-			content: msg
-		})
+		//note(dgmid): final view — the results become a read-only report. Apply and
+		//the row toggles are gone for good: the changes are already on the server.
+		$('#btn-close').text( i18n.t('autoorg:button.close', 'Close') )
+		$('#btn-accept-all').hide()
+		$('#btn-apply').prop('disabled', false).hide()
+		$('#selection-count').hide()
+		$('#results-list').addClass( 'readonly' )
+		$('#applied-banner')
+			.toggleClass( 'cancelled', !success )
+			.html(
+				'<div class="applied-title">' +
+				( success
+					? i18n.t('autoorg:done.title', 'Auto-Organize Complete')
+					: i18n.t('autoorg:done.title_cancel', 'Auto-Organize Cancelled') ) +
+				'</div><div class="applied-body">' + msg + '</div>'
+			)
+			.show()
 		
 		//note(dgmid): refresh bookmarks — send to 'refresh' channel (main.js forwards to main window)
 		ipcRenderer.send( 'refresh', 'refresh-bookmarks' )
 		
-		$('#btn-close').text( i18n.t('autoorg:button.close', 'Close') )
-		
 		if( success && $( '#chk-delete-empty' ).is( ':checked' ) ) {
+			
+			setActionStatus( i18n.t( 'autoorg:status.cleaning', 'Changes applied. Checking for empty folders…' ) )
 			
 			//note(dgmid): withdrawals empty the source folder too — when toApply is
 			//empty (everything was already organized) the sweep must still consider
@@ -4151,23 +4280,42 @@ $('#btn-apply').click( function() {
 				$('#step-progress').hide()
 				$('#step-results').show()
 				
-				if( info && info.deleted > 0 ) {
-					
-					ipcRenderer.send('show-error-box', {
-						title: i18n.t('autoorg:done.title', 'Auto-Organize Complete'),
-						content: i18n.t('autoorg:done.emptied', '{{deleted}} empty folders removed.', { deleted: info.deleted })
-					})
+				let deleted = ( info && info.deleted ) ? info.deleted : 0
+				
+				$('#applied-banner .applied-body').append(
+					'<div class="applied-cleanup">' +
+					( deleted > 0
+						? i18n.t('autoorg:status.emptied', '{{deleted}} empty folder(s) removed.', { deleted: deleted })
+						: i18n.t('autoorg:status.noempty', 'No empty folders were removed.') ) +
+					'</div>'
+				)
+				
+				if( deleted > 0 ) {
 					
 					//note(dgmid): folders were removed — refresh again so the main window shows it
 					ipcRenderer.send( 'refresh', 'refresh-bookmarks' )
 				}
+				
+				setActionStatus( i18n.t( 'autoorg:status.finished', 'Finished — you can close this window.' ) )
 			})
 			
-			//note(dgmid): showResults() hid the progress step — bring it back while the
-			//cleanup scan runs, otherwise the modal looks frozen for the whole scan
+			//note(dgmid): show the progress step again while the cleanup scan runs,
+			//otherwise the modal looks frozen for the whole scan
 			setProgress( 0, 1, i18n.t('autoorg:progress.scanning', 'Scanning for empty folders…') )
 			$('#step-results').hide()
 			$('#step-progress').show()
+			
+		} else if( success ) {
+			
+			$('#step-progress').hide()
+			$('#step-results').show()
+			setActionStatus( i18n.t( 'autoorg:status.finished', 'Finished — you can close this window.' ) )
+			
+		} else {
+			
+			$('#step-progress').hide()
+			$('#step-results').show()
+			setActionStatus( i18n.t( 'autoorg:status.cancelled', 'Operation cancelled — no changes were applied.' ) )
 		}
 	}
 })

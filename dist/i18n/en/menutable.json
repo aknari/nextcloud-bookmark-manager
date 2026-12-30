@@ -9,7 +9,8 @@
     "addtofolder": "Add to Folder…",
     "removefromfolder": "Remove from Folder…",
     "home": "Home",
-    "info": "Show / Hide Info…"
+    "info": "Show / Hide Info…",
+    "pintags": "Pin Tags"
   },
   "columns": {
     "description": "Description",
